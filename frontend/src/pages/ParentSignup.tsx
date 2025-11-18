@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Input } from "@/components/ui/input";
 import { useNavigate } from "react-router-dom";
 import { ArrowLeft } from "lucide-react";
@@ -10,6 +10,13 @@ const ParentSignup = () => {
   const [isLoading, setIsLoading] = useState(false);
   const navigate = useNavigate();
 
+  // Clear any old session data when component mounts
+  useEffect(() => {
+    console.log("ParentSignup: Clearing old session data");
+    sessionStorage.removeItem('signup_user_id');
+    sessionStorage.removeItem('signup_email');
+  }, []);
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     
@@ -20,14 +27,18 @@ const ParentSignup = () => {
 
     setIsLoading(true);
     try {
+      console.log("ParentSignup: Calling signup API with email:", email);
       // Use email as phone number (backend expects phone)
       const response = await AuthService.signupParentPhone(email);
+      console.log("ParentSignup: Signup response:", response);
       toast.success(response.message);
       // Store user_id for the verify step
       sessionStorage.setItem('signup_user_id', response.user_id);
       sessionStorage.setItem('signup_email', email);
+      console.log("ParentSignup: Stored user_id:", response.user_id);
       navigate('/verify');
     } catch (error) {
+      console.error("ParentSignup: Error:", error);
       toast.error(error instanceof Error ? error.message : 'Signup failed');
     } finally {
       setIsLoading(false);

@@ -23,10 +23,12 @@ async def parent_signup(request: ParentSignupRequest):
     """
     Parent signup - Step 1: Enter phone number and receive verification code.
     """
+    print(f"DEBUG SIGNUP: Received signup request for phone: {request.phone}")
     db = get_database()
     
     # Check if phone already exists
     existing_user = await db.users.find_one({"phone": request.phone})
+    print(f"DEBUG SIGNUP: Existing user found: {existing_user is not None}")
     if existing_user and existing_user.get("verified"):
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
@@ -65,7 +67,15 @@ async def parent_signup(request: ParentSignupRequest):
         user_id = existing_user["user_id"]
     else:
         # Insert new user
-        await db.users.insert_one(user_data)
+        print(f"DEBUG SIGNUP: Inserting new user with user_id: {user_id}")
+        result = await db.users.insert_one(user_data)
+        print(f"DEBUG SIGNUP: Insert result: {result.inserted_id}")
+    
+    # Verify the user was created
+    check_user = await db.users.find_one({"user_id": user_id})
+    print(f"DEBUG SIGNUP: User verification after insert: {check_user is not None}")
+    if check_user:
+        print(f"DEBUG SIGNUP: Created user_id: {check_user.get('user_id')}")
     
     # In production, send SMS with verification code
     # For development, code is always "123456"
@@ -81,11 +91,16 @@ async def parent_verify(request: ParentVerifyRequest):
     """
     Parent signup - Step 2: Verify code and complete account setup.
     """
+    print(f"DEBUG: Received verify request for user_id: {request.user_id}")
     db = get_database()
     
     # Find user
     user = await db.users.find_one({"user_id": request.user_id})
+    print(f"DEBUG: User found: {user is not None}")
+    if user:
+        print(f"DEBUG: User data: user_id={user.get('user_id')}, verified={user.get('verified')}")
     if not user:
+        print(f"DEBUG: User not found in database for user_id: {request.user_id}")
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="User not found"

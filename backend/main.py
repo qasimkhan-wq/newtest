@@ -70,3 +70,9 @@ async def root():
         "docs": "/docs",
         "health": "/api/v1/healthz"
     }
+
+@app.api_route("/{path:path}", methods=["GET", "POST", "PUT", "DELETE", "PATCH", "OPTIONS"])
+async def catch_all(path: str):
+    """Catch-all route for debugging"""
+    print(f"DEBUG: Unmatched route: {path}")
+    return {"detail": "Not Found", "path": path}
